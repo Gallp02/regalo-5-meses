@@ -172,6 +172,8 @@
     </div>
   </div>
 
+  <div id="bgMusic" aria-hidden="true" style="position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1;overflow:hidden"></div>
+
   <script>
     const captions = [
       "Tu sonrisa es mi parte favorita del día.",
@@ -305,46 +307,23 @@
     openBtn.addEventListener('click',(e)=>{ e.stopPropagation(); const rect=openBtn.getBoundingClientRect(); const x=rect.left+rect.width/2, y=rect.top+rect.height/2; burst(x,y); sparkleBurst(x,y); reveal.classList.add('show'); openBtn.setAttribute('aria-expanded','true'); openBtn.innerHTML='<span class="heart">❤</span><span>Gracias por estos 5 meses</span>'; setTimeout(()=>reveal.scrollIntoView({behavior:'smooth',block:'start'}),180); });
 
     const musicBtn=document.getElementById('musicBtn');
-    let audioCtx=null, musicOn=false, musicTimer=null, masterGain=null, stepIndex=0;
-    const tempo=118, eighth=(60/tempo)/2;
-    const lead=[392.00,0,440.00,0,493.88,523.25,493.88,0,440.00,0,392.00,0,329.63,392.00,440.00,0,
-                392.00,0,440.00,0,493.88,523.25,587.33,0,523.25,0,493.88,0,440.00,392.00,329.63,0];
-    const bass=[130.81,0,130.81,0,146.83,0,164.81,0,174.61,0,174.61,0,164.81,0,146.83,0,
-                130.81,0,130.81,0,196.00,0,196.00,0,174.61,0,164.81,0,146.83,0,130.81,0];
-    const chordAt=[261.63,293.66,329.63,261.63,293.66,329.63,261.63,293.66,
-                   261.63,293.66,329.63,261.63,293.66,329.63,261.63,293.66];
-    function tone(freq,time,dur,vol,type='sine'){
-      const o=audioCtx.createOscillator(), g=audioCtx.createGain();
-      o.type=type; o.frequency.setValueAtTime(freq,time);
-      g.gain.setValueAtTime(0.0001,time); g.gain.exponentialRampToValueAtTime(vol,time+0.015);
-      g.gain.exponentialRampToValueAtTime(0.0001,time+dur);
-      o.connect(g); g.connect(masterGain); o.start(time); o.stop(time+dur+0.02);
-    }
-    function tick(){
-      if(!musicOn) return;
-      const t=audioCtx.currentTime+0.03, i=stepIndex%lead.length;
-      if(lead[i]) tone(lead[i],t,eighth*1.35,0.055,'triangle');
-      if(bass[i]) tone(bass[i],t,eighth*1.1,0.075,'sine');
-      if(i%2===1){ const c=chordAt[(i/2)|0]||261.63; tone(c,t,eighth*0.6,0.022,'triangle'); tone(c*1.25,t,eighth*0.6,0.018,'triangle'); }
-      if(i%4===0) tone(90,t,0.06,0.09,'sine');
-      stepIndex++;
-      musicTimer=setTimeout(tick,eighth*1000);
-    }
+    const bgMusic=document.getElementById('bgMusic');
+    let musicOn=false, ytFrame=null;
+    const videoId='fgXDHQm5eq4';
+    const embedSrc='https://www.youtube.com/embed/'+videoId+'?autoplay=1&loop=1&playlist='+videoId+'&volume=100&controls=0&rel=0&modestbranding=1&enablejsapi=1';
+    function cmd(func){ if(ytFrame && ytFrame.contentWindow){ try{ ytFrame.contentWindow.postMessage(JSON.stringify({event:'command',func:func,args:[]}),'*'); }catch(e){} } }
     function startMusic(){
-      if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-      if(audioCtx.state==='suspended') audioCtx.resume();
-      masterGain=audioCtx.createGain(); masterGain.gain.value=0.65; masterGain.connect(audioCtx.destination);
+      if(!ytFrame){ ytFrame=document.createElement('iframe'); ytFrame.src=embedSrc; ytFrame.title='Loco (Tu Forma De Ser)'; ytFrame.allow='autoplay; encrypted-media'; bgMusic.appendChild(ytFrame); }
+      cmd('playVideo');
       musicOn=true; musicBtn.classList.add('playing'); musicBtn.textContent='❚❚ Música'; musicBtn.setAttribute('aria-pressed','true');
-      tick();
     }
     function stopMusic(){
-      musicOn=false; clearTimeout(musicTimer);
-      if(masterGain){ try{masterGain.disconnect();}catch(e){} masterGain=null; }
-      musicBtn.classList.remove('playing'); musicBtn.textContent='♪ Música'; musicBtn.setAttribute('aria-pressed','false');
+      cmd('pauseVideo');
+      musicOn=false; musicBtn.classList.remove('playing'); musicBtn.textContent='♪ Música'; musicBtn.setAttribute('aria-pressed','false');
     }
     musicBtn.addEventListener('click',(e)=>{ e.stopPropagation(); if(musicOn) stopMusic(); else startMusic(); });
     let startedByGesture=false;
-    function autoStart(){ if(startedByGesture) return; startedByGesture=true; if(!musicOn && audioCtx===null) startMusic(); }
+    function autoStart(){ if(startedByGesture) return; startedByGesture=true; if(!musicOn) startMusic(); }
     document.addEventListener('pointerdown',autoStart,{once:true});
   </script>
 </body>
