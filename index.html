@@ -113,6 +113,14 @@
     .photo.glow-reveal{box-shadow:0 0 0 3px rgba(255,190,210,.9),0 0 40px rgba(255,150,180,.55),0 14px 30px rgba(70,30,40,.18)!important}
     .final-note{margin:28px auto 0;max-width:700px;text-align:center;padding:22px 18px;color:#7a5862;font-size:15px;line-height:1.9;background:rgba(255,255,255,.55);border:1px dashed rgba(217,108,134,.28);border-radius:18px}
     .final-note .big{display:block;font-family:"Great Vibes",cursive;font-size:40px;color:#c95f7a;margin-bottom:6px}
+    .music-player{position:fixed;right:18px;bottom:18px;z-index:90;width:320px;max-width:calc(100vw - 36px);background:rgba(255,255,255,.95);border:1px solid rgba(217,108,134,.25);border-radius:18px;padding:10px;box-shadow:0 18px 46px rgba(90,35,50,.22);backdrop-filter:blur(8px);display:none;animation:rise .4s ease-out both}
+    .music-player.open{display:block}
+    .music-player .mp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 8px}
+    .music-player .mp-title{font-size:12px;font-weight:600;color:#a24f66;line-height:1.35}
+    .music-player .mp-title small{display:block;font-weight:400;color:#9a7f87;font-size:11px}
+    .music-player .mp-close{appearance:none;border:none;background:#fff0f3;color:#b0526a;width:28px;height:28px;border-radius:50%;font-size:18px;cursor:pointer;line-height:1;flex:none}
+    .music-player .mp-frame{position:relative;width:100%;padding-top:56.25%;border-radius:12px;overflow:hidden;background:#111}
+    .music-player .mp-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:12px}
   </style>
 </head>
 <body>
@@ -128,7 +136,7 @@
         <p class="subtitle"><span id="typeText"></span><span class="type-cursor" id="cursor"></span></p>
         <div class="cta-row">
           <button class="cta" id="openGift" aria-controls="regalo" aria-expanded="false"><span class="heart">❤</span><span>Haz clic para ver tu sorpresa</span></button>
-          <button class="music-btn" id="musicBtn" aria-pressed="false" title="Música suave">♪ Música</button>
+          <button class="music-btn" id="musicBtn" aria-pressed="false" title="Loco (Tu Forma De Ser) - Los Auténticos Decadentes">♪ Loco (Tu Forma De Ser)</button>
         </div>
         <div class="love-badge" aria-label="5 meses juntos"><span class="num">5</span><span>meses juntos y los que faltan 💞</span></div>
         <p class="note">Hecho con mucho cariño, solo para ti.</p>
@@ -170,6 +178,14 @@
       <div class="lb-counter" id="lbCounter"></div>
       <div class="lb-hint">Cada foto guarda un mensajito para ti ✨</div>
     </div>
+  </div>
+
+  <div class="music-player" id="musicPlayer" aria-label="Reproductor de música">
+    <div class="mp-head">
+      <div class="mp-title">Los Auténticos Decadentes<small>Loco (Tu Forma De Ser) 🎵</small></div>
+      <button class="mp-close" id="mpClose" aria-label="Cerrar música">×</button>
+    </div>
+    <div class="mp-frame"><iframe id="mpFrame" title="Loco (Tu Forma De Ser)" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
   </div>
 
   <script>
@@ -304,11 +320,16 @@
     const reveal=document.getElementById('regalo');
     openBtn.addEventListener('click',(e)=>{ e.stopPropagation(); const rect=openBtn.getBoundingClientRect(); const x=rect.left+rect.width/2, y=rect.top+rect.height/2; burst(x,y); sparkleBurst(x,y); reveal.classList.add('show'); openBtn.setAttribute('aria-expanded','true'); openBtn.innerHTML='<span class="heart">❤</span><span>Gracias por estos 5 meses</span>'; setTimeout(()=>reveal.scrollIntoView({behavior:'smooth',block:'start'}),180); });
 
-    const musicBtn=document.getElementById('musicBtn'); let audioCtx=null,musicOn=false,musicTimer=null,masterGain=null; const notes=[261.63,329.63,392.00,523.25,392.00,329.63,293.66,349.23,440.00,523.25,440.00,349.23,246.94,329.63,392.00,493.88,392.00,329.63]; let noteIndex=0;
-    function playNote(freq,time,dur){ const osc=audioCtx.createOscillator(); const gain=audioCtx.createGain(); osc.type='sine'; osc.frequency.setValueAtTime(freq,time); gain.gain.setValueAtTime(0.0001,time); gain.gain.exponentialRampToValueAtTime(0.08,time+0.05); gain.gain.exponentialRampToValueAtTime(0.0001,time+dur); osc.connect(gain); gain.connect(masterGain); osc.start(time); osc.stop(time+dur+0.02); const osc2=audioCtx.createOscillator(); const g2=audioCtx.createGain(); osc2.type='triangle'; osc2.frequency.setValueAtTime(freq/2,time); g2.gain.setValueAtTime(0.0001,time); g2.gain.exponentialRampToValueAtTime(0.015,time+0.06); g2.gain.exponentialRampToValueAtTime(0.0001,time+dur); osc2.connect(g2); g2.connect(masterGain); osc2.start(time); osc2.stop(time+dur+0.02); }
-    function startMusic(){ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==='suspended') audioCtx.resume(); masterGain=audioCtx.createGain(); masterGain.gain.value=0.6; masterGain.connect(audioCtx.destination); musicOn=true; musicBtn.classList.add('playing'); musicBtn.textContent='❚❚ Música'; musicBtn.setAttribute('aria-pressed','true'); const step=()=>{ if(!musicOn) return; const now=audioCtx.currentTime; playNote(notes[noteIndex%notes.length], now, 0.72); noteIndex++; musicTimer=setTimeout(step,520); }; step(); }
-    function stopMusic(){ musicOn=false; clearTimeout(musicTimer); if(masterGain){ try{masterGain.disconnect();}catch(e){} masterGain=null; } musicBtn.classList.remove('playing'); musicBtn.textContent='♪ Música'; musicBtn.setAttribute('aria-pressed','false'); }
+    const musicBtn=document.getElementById('musicBtn');
+    const musicPlayer=document.getElementById('musicPlayer');
+    const mpFrame=document.getElementById('mpFrame');
+    const mpClose=document.getElementById('mpClose');
+    let musicOn=false;
+    const videoUrl='https://www.youtube.com/embed/fgXDHQm5eq4?autoplay=1&rel=0';
+    function startMusic(){ musicOn=true; mpFrame.src=videoUrl; musicPlayer.classList.add('open'); musicBtn.classList.add('playing'); musicBtn.textContent='❚❚ Canción'; musicBtn.setAttribute('aria-pressed','true'); }
+    function stopMusic(){ musicOn=false; mpFrame.src=''; musicPlayer.classList.remove('open'); musicBtn.classList.remove('playing'); musicBtn.textContent='♪ Loco (Tu Forma De Ser)'; musicBtn.setAttribute('aria-pressed','false'); }
     musicBtn.addEventListener('click',(e)=>{ e.stopPropagation(); if(musicOn) stopMusic(); else startMusic(); });
+    mpClose.addEventListener('click',(e)=>{ e.stopPropagation(); stopMusic(); });
   </script>
 </body>
 </html>
