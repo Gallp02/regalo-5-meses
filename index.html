@@ -114,9 +114,33 @@
     .photo.glow-reveal{box-shadow:0 0 0 3px rgba(255,190,210,.9),0 0 40px rgba(255,150,180,.55),0 14px 30px rgba(70,30,40,.18)!important}
     .final-note{margin:28px auto 0;max-width:700px;text-align:center;padding:22px 18px;color:#7a5862;font-size:15px;line-height:1.9;background:rgba(255,255,255,.55);border:1px dashed rgba(217,108,134,.28);border-radius:18px}
     .final-note .big{display:block;font-family:"Great Vibes",cursive;font-size:40px;color:#c95f7a;margin-bottom:6px}
+    .gate{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:radial-gradient(900px 500px at 20% 0%,#ffe0e9 0%,transparent 60%),radial-gradient(800px 500px at 85% 100%,#ffd6e2 0%,transparent 60%),linear-gradient(180deg,#fff7f8,#fdecef);transition:opacity .7s ease,transform .7s ease}
+    .gate.done{opacity:0;transform:scale(1.04);pointer-events:none}
+    .gate-card{max-width:430px;width:100%;padding:38px 26px 32px;background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.76));border:1px solid rgba(217,108,134,.2);border-radius:30px;box-shadow:0 24px 60px rgba(90,35,50,.14);backdrop-filter:blur(10px);animation:rise .8s ease-out both}
+    .gate-heart{width:76px;height:76px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;font-size:34px;background:linear-gradient(135deg,#ffe3eb,#ffd0de);color:#d0607e;box-shadow:0 12px 28px rgba(217,108,134,.22);animation:pulse 2s ease-in-out infinite}
+    .gate h2{font-family:"Great Vibes",cursive;font-size:48px;font-weight:400;color:#c45572;margin:0 0 8px}
+    .gate p{color:var(--muted);font-size:15px;line-height:1.7;margin:0 0 22px}
+    .gate input{width:100%;padding:14px 18px;border-radius:999px;border:1px solid rgba(217,108,134,.32);background:#fff;font-family:inherit;font-size:16px;text-align:center;color:var(--ink);outline:none;transition:border-color .2s,box-shadow .2s}
+    .gate input:focus{border-color:#d96c86;box-shadow:0 0 0 4px rgba(217,108,134,.12)}
+    .gate input::placeholder{color:#c3a7b0}
+    .gate-submit{margin-top:12px;width:100%;appearance:none;border:none;cursor:pointer;padding:14px 20px;border-radius:999px;background:linear-gradient(135deg,#e07a93,#cc5f79);color:#fff;font-family:inherit;font-size:15px;font-weight:600;box-shadow:0 10px 24px rgba(204,95,121,.3);transition:transform .18s,box-shadow .18s}
+    .gate-submit:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(204,95,121,.4)}
+    .gate-error{min-height:20px;margin-top:10px;font-size:13px;color:#b94f6a;font-weight:500}
+    .gate.shake .gate-card{animation:shake .45s ease}
+    @keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
   </style>
 </head>
 <body>
+  <div class="gate" id="gate" role="dialog" aria-modal="true" aria-label="Palabra secreta">
+    <div class="gate-card">
+      <div class="gate-heart">💌</div>
+      <h2>Solo para ti</h2>
+      <p>Hay una sorpresa esperándote...<br>¿Cómo me dices tú cariñosamente?</p>
+      <input id="gateInput" type="text" placeholder="Escribe la palabra secreta" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Palabra secreta" />
+      <button class="gate-submit" id="gateSubmit">Abrir mi sorpresa ❤</button>
+      <div class="gate-error" id="gateError" aria-live="polite"></div>
+    </div>
+  </div>
   <div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div>
   <div class="petals" id="petals" aria-hidden="true"></div>
   <div id="sparkles" aria-hidden="true"></div>
@@ -311,8 +335,9 @@
     const musicBtn=document.getElementById('musicBtn');
     const bgAudio=document.getElementById('bgAudio');
     bgAudio.volume=1;
-    let musicOn=false;
+    let musicOn=false, unlocked=false;
     function startMusic(){
+      if(!unlocked) return;
       bgAudio.volume=1;
       const p=bgAudio.play();
       if(p && p.catch) p.catch(()=>{});
@@ -323,8 +348,42 @@
       musicOn=false; musicBtn.classList.remove('playing'); musicBtn.textContent='♪ Música'; musicBtn.setAttribute('aria-pressed','false');
     }
     musicBtn.addEventListener('click',(e)=>{ e.stopPropagation(); if(musicOn) stopMusic(); else startMusic(); });
-    startMusic();
-    const tryAgain=()=>{ if(bgAudio.paused) startMusic(); };
+
+    const gate=document.getElementById('gate');
+    const gateInput=document.getElementById('gateInput');
+    const gateSubmit=document.getElementById('gateSubmit');
+    const gateError=document.getElementById('gateError');
+    const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+    function openSurprise(){
+      unlocked=true;
+      sessionStorage.setItem('sorpresaAbierta','1');
+      gate.classList.add('done');
+      document.body.style.overflow='';
+      setTimeout(()=>gate.remove(),750);
+      const cx=window.innerWidth/2, cy=window.innerHeight/2;
+      burst(cx,cy); sparkleBurst(cx,cy); popHeart(cx,cy,8);
+      startMusic();
+    }
+    if(sessionStorage.getItem('sorpresaAbierta')==='1'){
+      unlocked=true; gate.remove(); startMusic();
+    } else {
+      document.body.style.overflow='hidden';
+      setTimeout(()=>gateInput.focus(),400);
+      function checkGate(e){
+        if(e) e.preventDefault();
+        if(norm(gateInput.value)===norm('mi negrito')){
+          gateError.textContent='';
+          openSurprise();
+        } else {
+          gateError.textContent='Esa no es… piensa cómo me llamas 💕';
+          gate.classList.remove('shake'); void gate.offsetWidth; gate.classList.add('shake');
+          gateInput.value=''; gateInput.focus();
+        }
+      }
+      gateSubmit.addEventListener('click',(e)=>{ e.stopPropagation(); checkGate(e); });
+      gateInput.addEventListener('keydown',(e)=>{ if(e.key==='Enter') checkGate(e); });
+    }
+    const tryAgain=()=>{ if(unlocked && bgAudio.paused) startMusic(); };
     ['pointerdown','touchstart','keydown','click','visibilitychange'].forEach(ev=>document.addEventListener(ev,tryAgain,{passive:true}));
   </script>
 </body>
