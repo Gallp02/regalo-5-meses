@@ -173,7 +173,7 @@
     </div>
   </div>
 
-  <div id="bgMusic" aria-hidden="true" style="position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1;overflow:hidden"></div>
+  <audio id="bgAudio" loop preload="auto" src="loco.mp3"></audio>
 
   <script>
     const captions = [
@@ -309,26 +309,23 @@
     openBtn.addEventListener('click',(e)=>{ e.stopPropagation(); const rect=openBtn.getBoundingClientRect(); const x=rect.left+rect.width/2, y=rect.top+rect.height/2; burst(x,y); sparkleBurst(x,y); reveal.classList.add('show'); openBtn.setAttribute('aria-expanded','true'); openBtn.innerHTML='<span class="heart">❤</span><span>Gracias por estos 5 meses</span>'; setTimeout(()=>reveal.scrollIntoView({behavior:'smooth',block:'start'}),180); });
 
     const musicBtn=document.getElementById('musicBtn');
-    const bgMusic=document.getElementById('bgMusic');
-    let musicOn=false, ytFrame=null;
-    const videoId='fgXDHQm5eq4';
-    const embedSrc='https://www.youtube.com/embed/'+videoId+'?autoplay=1&loop=1&playlist='+videoId+'&volume=100&mute=0&controls=0&rel=0&modestbranding=1&enablejsapi=1';
-    function cmd(func,args=[]){ if(ytFrame && ytFrame.contentWindow){ try{ ytFrame.contentWindow.postMessage(JSON.stringify({event:'command',func:func,args:args}),'*'); }catch(e){} } }
+    const bgAudio=document.getElementById('bgAudio');
+    bgAudio.volume=1;
+    let musicOn=false;
     function startMusic(){
-      if(!ytFrame){ ytFrame=document.createElement('iframe'); ytFrame.src=embedSrc; ytFrame.title='Loco (Tu Forma De Ser)'; ytFrame.allow='autoplay; encrypted-media'; bgMusic.appendChild(ytFrame); }
-      cmd('unMute'); cmd('setVolume',[100]); cmd('playVideo');
+      bgAudio.volume=1;
+      const p=bgAudio.play();
+      if(p && p.catch) p.catch(()=>{});
       musicOn=true; musicBtn.classList.add('playing'); musicBtn.textContent='❚❚ Música'; musicBtn.setAttribute('aria-pressed','true');
     }
     function stopMusic(){
-      cmd('pauseVideo');
+      bgAudio.pause();
       musicOn=false; musicBtn.classList.remove('playing'); musicBtn.textContent='♪ Música'; musicBtn.setAttribute('aria-pressed','false');
     }
     musicBtn.addEventListener('click',(e)=>{ e.stopPropagation(); if(musicOn) stopMusic(); else startMusic(); });
-    setTimeout(startMusic, 300);
-    ['pointerdown','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,()=>{
-      if(!musicOn) startMusic();
-      else { cmd('unMute'); cmd('setVolume',[100]); cmd('playVideo'); }
-    },{once:true,passive:true}));
+    startMusic();
+    const tryAgain=()=>{ if(bgAudio.paused) startMusic(); };
+    ['pointerdown','touchstart','keydown','click','visibilitychange'].forEach(ev=>document.addEventListener(ev,tryAgain,{passive:true}));
   </script>
 </body>
 </html>
