@@ -126,6 +126,7 @@
     .gate-submit{margin-top:12px;width:100%;appearance:none;border:none;cursor:pointer;padding:14px 20px;border-radius:999px;background:linear-gradient(135deg,#e07a93,#cc5f79);color:#fff;font-family:inherit;font-size:15px;font-weight:600;box-shadow:0 10px 24px rgba(204,95,121,.3);transition:transform .18s,box-shadow .18s}
     .gate-submit:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(204,95,121,.4)}
     .gate-error{min-height:20px;margin-top:10px;font-size:13px;color:#b94f6a;font-weight:500}
+    .gate-attempts{min-height:18px;margin-top:6px;font-size:12px;color:#b07a88;letter-spacing:.02em}
     .gate.shake .gate-card{animation:shake .45s ease}
     @keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
   </style>
@@ -139,6 +140,7 @@
       <input id="gateInput" type="text" placeholder="Escribe la palabra secreta" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Palabra secreta" />
       <button class="gate-submit" id="gateSubmit">Abrir mi sorpresa ❤</button>
       <div class="gate-error" id="gateError" aria-live="polite"></div>
+      <div class="gate-attempts" id="gateAttempts"></div>
     </div>
   </div>
   <div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div>
@@ -353,10 +355,23 @@
     const gateInput=document.getElementById('gateInput');
     const gateSubmit=document.getElementById('gateSubmit');
     const gateError=document.getElementById('gateError');
+    const gateAttempts=document.getElementById('gateAttempts');
     const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+    const maxAttempts=3;
+    let attempts=Number(localStorage.getItem('sorpresaIntentos')||'0');
+    function showAttempts(){
+      const left=Math.max(0,maxAttempts-attempts);
+      gateAttempts.textContent = left===maxAttempts ? 'Tienes 3 intentos 💕' : ('Te quedan '+left+' intento'+(left===1?'':'s'));
+    }
+    function lockGate(){
+      gateInput.disabled=true; gateSubmit.disabled=true;
+      gateError.textContent='Ups… esta sorpresa es solo para mi personita especial.';
+      gateAttempts.textContent='Sin intentos disponibles';
+    }
     function openSurprise(){
       unlocked=true;
       sessionStorage.setItem('sorpresaAbierta','1');
+      localStorage.removeItem('sorpresaIntentos');
       gate.classList.add('done');
       document.body.style.overflow='';
       setTimeout(()=>gate.remove(),750);
@@ -368,16 +383,27 @@
       unlocked=true; gate.remove(); startMusic();
     } else {
       document.body.style.overflow='hidden';
-      setTimeout(()=>gateInput.focus(),400);
+      showAttempts();
+      if(attempts>=maxAttempts) lockGate();
+      setTimeout(()=>{ if(attempts<maxAttempts) gateInput.focus(); },400);
       function checkGate(e){
         if(e) e.preventDefault();
+        if(attempts>=maxAttempts) return;
         if(norm(gateInput.value)===norm('mi negrito')){
           gateError.textContent='';
           openSurprise();
         } else {
-          gateError.textContent='Esa no es… piensa cómo me llamas 💕';
-          gate.classList.remove('shake'); void gate.offsetWidth; gate.classList.add('shake');
-          gateInput.value=''; gateInput.focus();
+          attempts++; localStorage.setItem('sorpresaIntentos', String(attempts));
+          const left=Math.max(0,maxAttempts-attempts);
+          if(left>0){
+            gateError.textContent='Esa no es… piensa cómo me llamas 💕';
+            gateAttempts.textContent='Te quedan '+left+' intento'+(left===1?'':'s');
+            gate.classList.remove('shake'); void gate.offsetWidth; gate.classList.add('shake');
+            gateInput.value=''; gateInput.focus();
+          } else {
+            lockGate();
+            gate.classList.remove('shake'); void gate.offsetWidth; gate.classList.add('shake');
+          }
         }
       }
       gateSubmit.addEventListener('click',(e)=>{ e.stopPropagation(); checkGate(e); });
